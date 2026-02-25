@@ -1,0 +1,364 @@
+/* =========================================================
+   AhoVNdict Flashcards – front-end styles
+   ========================================================= */
+
+/* ── Floating toggle button ─────────────────────────────── */
+#ahfc-toggle {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 99998;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px 0 0 8px;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: -2px 2px 8px rgba(0,0,0,.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .2s;
+}
+
+#ahfc-toggle:hover,
+#ahfc-toggle:focus {
+  background: #1d4ed8;
+  outline: none;
+}
+
+/* ── Drawer panel ───────────────────────────────────────── */
+#ahfc-drawer {
+  position: fixed;
+  top: 0;
+  right: -380px;
+  width: 360px;
+  max-width: 96vw;
+  height: 100%;
+  z-index: 99999;
+  background: #fff;
+  box-shadow: -4px 0 24px rgba(0,0,0,.18);
+  display: flex;
+  flex-direction: column;
+  transition: right .28s cubic-bezier(.4,0,.2,1);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  color: #1e293b;
+}
+
+#ahfc-drawer.ahfc-open {
+  right: 0;
+}
+
+/* ── Header ─────────────────────────────────────────────── */
+#ahfc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #2563eb;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+#ahfc-title {
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: .02em;
+}
+
+#ahfc-close {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+/* ── Tabs ───────────────────────────────────────────────── */
+#ahfc-tabs {
+  display: flex;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.ahfc-tab {
+  flex: 1;
+  padding: 9px 4px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+
+.ahfc-tab:hover { color: #2563eb; }
+
+.ahfc-tab-active {
+  color: #2563eb !important;
+  border-bottom-color: #2563eb;
+}
+
+/* ── Search ─────────────────────────────────────────────── */
+#ahfc-search-wrap {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+#ahfc-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+}
+
+#ahfc-search:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37,99,235,.15);
+}
+
+/* ── Card list ──────────────────────────────────────────── */
+#ahfc-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ahfc-empty {
+  color: #94a3b8;
+  text-align: center;
+  margin-top: 40px;
+}
+
+/* ── Flashcard (flip) ───────────────────────────────────── */
+.ahfc-card {
+  perspective: 800px;
+}
+
+.ahfc-card-inner {
+  position: relative;
+  min-height: 90px;
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.4,0,.2,1);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.ahfc-card.ahfc-flipped .ahfc-card-inner {
+  transform: rotateY(180deg);
+}
+
+.ahfc-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Front */
+.ahfc-front {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.ahfc-kanji {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1e40af;
+  text-align: center;
+}
+
+/* Back */
+.ahfc-back {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  transform: rotateY(180deg);
+}
+
+.ahfc-reading {
+  font-size: 15px;
+  color: #15803d;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.ahfc-meaning {
+  font-size: 13px;
+  color: #1e293b;
+  margin-bottom: 6px;
+}
+
+.ahfc-example {
+  font-size: 12px;
+  color: #64748b;
+  font-style: italic;
+  border-top: 1px solid #bbf7d0;
+  padding-top: 6px;
+}
+
+/* Spacer so the card has height even when .ahfc-face is absolute */
+.ahfc-card-inner::after {
+  content: '';
+  display: block;
+  min-height: 90px;
+}
+
+/* ── Card action row ────────────────────────────────────── */
+.ahfc-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 0 2px;
+}
+
+.ahfc-btn-easy,
+.ahfc-btn-hard,
+.ahfc-btn-del {
+  border: none;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+
+.ahfc-btn-easy:hover,
+.ahfc-btn-hard:hover,
+.ahfc-btn-del:hover { opacity: .8; }
+
+.ahfc-btn-easy {
+  background: #22c55e;
+  color: #fff;
+}
+
+.ahfc-btn-hard {
+  background: #ef4444;
+  color: #fff;
+}
+
+.ahfc-btn-del {
+  background: #f1f5f9;
+  color: #64748b;
+  padding: 5px 9px;
+  margin-left: auto;
+}
+
+.ahfc-badge {
+  font-size: 11px;
+  background: #e0e7ff;
+  color: #3730a3;
+  padding: 2px 7px;
+  border-radius: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ── Bottom actions bar ─────────────────────────────────── */
+#ahfc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid #e2e8f0;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+#ahfc-actions button {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
+}
+
+#ahfc-actions button:hover {
+  background: #e0e7ff;
+  border-color: #818cf8;
+}
+
+#ahfc-sync-status {
+  margin-left: auto;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* ── Toast notifications ────────────────────────────────── */
+.ahfc-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 16px;
+  z-index: 100000;
+  background: #1e293b;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0,0,0,.22);
+  animation: ahfc-fade-in .25s ease;
+  pointer-events: none;
+}
+
+.ahfc-toast-error {
+  background: #dc2626;
+}
+
+.ahfc-toast-hide {
+  animation: ahfc-fade-out .4s ease forwards;
+}
+
+@keyframes ahfc-fade-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ahfc-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* ── Mobile tweaks ──────────────────────────────────────── */
+@media (max-width: 480px) {
+  #ahfc-drawer {
+    width: 100vw;
+    right: -100vw;
+  }
+
+  #ahfc-toggle {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .ahfc-kanji {
+    font-size: 20px;
+  }
+}
