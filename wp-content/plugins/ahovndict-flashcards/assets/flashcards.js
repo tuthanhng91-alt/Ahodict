@@ -197,10 +197,7 @@
 
   var ui = {
     _cards: [],
-    _tab: 'due',       // 'due' | 'all' | 'hard' | 'easy'
-    _search: '',
     _flipped: {},      // id -> bool
-    _reviewMode: false,
 
     /* ── Build DOM ────────────────────────────────────────────────────── */
     init: function () {
@@ -215,7 +212,7 @@
       var btn = document.createElement('button');
       btn.id = 'ahfc-toggle';
       btn.title = 'Flashcards';
-      btn.innerHTML = '&#x1F4DA;';
+      btn.innerHTML = '&#x1F4DA;<span id="ahfc-count-badge"></span>';
       btn.addEventListener('click', function () { self.toggleDrawer(); });
       document.body.appendChild(btn);
 
@@ -229,24 +226,7 @@
         '  <span id="ahfc-title">Flashcards</span>',
         '  <button id="ahfc-close" title="Close">&times;</button>',
         '</div>',
-        '<div id="ahfc-tabs">',
-        '  <button class="ahfc-tab ahfc-tab-active" data-tab="due">Due</button>',
-        '  <button class="ahfc-tab" data-tab="all">All</button>',
-        '  <button class="ahfc-tab" data-tab="hard">Hard</button>',
-        '  <button class="ahfc-tab" data-tab="easy">Easy</button>',
-        '</div>',
-        '<div id="ahfc-search-wrap">',
-        '  <input id="ahfc-search" type="search" placeholder="Search\u2026" />',
-        '</div>',
-        '<div id="ahfc-list"></div>',
-        '<div id="ahfc-actions">',
-        '  <button id="ahfc-export" title="Export cards as JSON">Export JSON</button>',
-        IS_LOGGED
-          ? '<button id="ahfc-import-device" title="Import from this device">Import from device</button>'
-          : '<button id="ahfc-import" title="Import cards from JSON">Import JSON</button>',
-        IS_LOGGED ? '<span id="ahfc-sync-status"></span>' : '',
-        '</div>',
-        '<input id="ahfc-import-file" type="file" accept=".json" style="display:none" />'
+        '<div id="ahfc-list"></div>'
       ].join('');
 
       document.body.appendChild(drawer);
@@ -255,55 +235,6 @@
       drawer.querySelector('#ahfc-close').addEventListener('click', function () {
         self.closeDrawer();
       });
-
-      // Tabs
-      drawer.querySelectorAll('.ahfc-tab').forEach(function (tab) {
-        tab.addEventListener('click', function () {
-          self._tab = tab.dataset.tab;
-          drawer.querySelectorAll('.ahfc-tab').forEach(function (t) {
-            t.classList.toggle('ahfc-tab-active', t === tab);
-          });
-          self._renderList();
-        });
-      });
-
-      // Search
-      drawer.querySelector('#ahfc-search').addEventListener('input', function () {
-        self._search = this.value.toLowerCase();
-        self._renderList();
-      });
-
-      // Export
-      drawer.querySelector('#ahfc-export').addEventListener('click', function () {
-        self._exportCards();
-      });
-
-      // Import
-      var importFile = drawer.querySelector('#ahfc-import-file');
-
-      if (IS_LOGGED) {
-        drawer.querySelector('#ahfc-import-device').addEventListener('click', function () {
-          self._importFromDevice();
-        });
-      } else {
-        drawer.querySelector('#ahfc-import').addEventListener('click', function () {
-          importFile.click();
-        });
-        importFile.addEventListener('change', function (e) {
-          var file = e.target.files[0];
-          if (!file) return;
-          var reader = new FileReader();
-          reader.onload = function (ev) {
-            if (store.importJSON(ev.target.result)) {
-              self.refresh().then(function () { self.showToast('Cards imported!'); });
-            } else {
-              self.showToast('Invalid JSON file.', true);
-            }
-            importFile.value = '';
-          };
-          reader.readAsText(file);
-        });
-      }
 
       // Close drawer on backdrop click
       drawer.addEventListener('click', function (e) {
@@ -337,14 +268,11 @@
     refresh: function () {
       var self = this;
       if (IS_LOGGED) {
-        var status = document.getElementById('ahfc-sync-status');
-        if (status) status.textContent = 'Syncing\u2026';
         return api.getAll().then(function (cards) {
           self._cards = cards;
-          if (status) status.textContent = 'Synced';
           self._renderList();
         }).catch(function () {
-          if (status) status.textContent = 'Sync failed';
+          self.showToast('Sync failed.', true);
         });
       } else {
         self._cards = store.getAll();
@@ -356,9 +284,17 @@
     /* ── List rendering ─────────────────────────────────────────────────── */
     _renderList: function () {
       var self = this;
-      var cards = this._filterCards();
+      var cards = this._cards;
       var list  = document.getElementById('ahfc-list');
       if (!list) return;
+
+      // Update toggle button badge
+      var badge = document.getElementById('ahfc-count-badge');
+      if (badge) {
+        var count = cards.length;
+        badge.textContent = count;
+        badge.classList.toggle('ahfc-badge-visible', count > 0);
+      }
 
       if (!cards.length) {
         list.innerHTML = '<p class="ahfc-empty">No cards here yet.</p>';
@@ -369,34 +305,6 @@
       cards.forEach(function (card) {
         list.appendChild(self._buildCard(card));
       });
-    },
-
-    _filterCards: function () {
-      var cards = this._cards.slice();
-      var q     = this._search;
-
-      if (q) {
-        cards = cards.filter(function (c) {
-          return (c.front  || '').toLowerCase().includes(q) ||
-                 (c.reading|| '').toLowerCase().includes(q) ||
-                 (c.meaning|| '').toLowerCase().includes(q);
-        });
-      }
-
-      switch (this._tab) {
-        case 'due':
-          cards = cards.filter(isDue);
-          break;
-        case 'hard':
-          cards = cards.filter(function (c) { return (c.box || 1) === 1; });
-          break;
-        case 'easy':
-          cards = cards.filter(function (c) { return (c.box || 1) >= 4; });
-          break;
-        // 'all' – no extra filter
-      }
-
-      return cards;
     },
 
     _buildCard: function (card) {
@@ -414,7 +322,8 @@
       // Front face
       var front = document.createElement('div');
       front.className = 'ahfc-face ahfc-front';
-      front.innerHTML = '<span class="ahfc-kanji">' + esc(card.front) + '</span>';
+      front.innerHTML = '<span class="ahfc-kanji">' + esc(card.front) + '</span>' +
+                        '<span class="ahfc-flip-hint">Tap to reveal</span>';
 
       // Back face
       var back = document.createElement('div');
@@ -429,10 +338,32 @@
       inner.appendChild(back);
       wrap.appendChild(inner);
 
-      // Flip on click
+      // Fold-flip on click (two-phase scaleX animation)
+      var flipping = false;
       inner.addEventListener('click', function () {
-        self._flipped[id] = !self._flipped[id];
-        wrap.classList.toggle('ahfc-flipped', !!self._flipped[id]);
+        if (flipping) return;
+        flipping = true;
+        inner.classList.add('ahfc-folding');
+
+        function onFold(e) {
+          if (e.propertyName !== 'transform') return;
+          inner.removeEventListener('transitionend', onFold);
+          // Swap faces at the fold midpoint
+          self._flipped[id] = !self._flipped[id];
+          wrap.classList.toggle('ahfc-flipped', !!self._flipped[id]);
+          // Unfold with ease-out
+          inner.style.transition = 'transform 0.18s ease-out';
+          inner.classList.remove('ahfc-folding');
+
+          function onUnfold(e2) {
+            if (e2.propertyName !== 'transform') return;
+            inner.removeEventListener('transitionend', onUnfold);
+            inner.style.transition = '';
+            flipping = false;
+          }
+          inner.addEventListener('transitionend', onUnfold);
+        }
+        inner.addEventListener('transitionend', onFold);
       });
 
       // Action bar
@@ -525,59 +456,6 @@
     _removeLocal: function (id) {
       this._cards = this._cards.filter(function (c) {
         return String(c.id) !== String(id);
-      });
-    },
-
-    /* ── Export / Import ───────────────────────────────────────────────── */
-    _exportCards: function () {
-      var data;
-      if (IS_LOGGED) {
-        data = JSON.stringify(this._cards, null, 2);
-      } else {
-        data = store.exportJSON();
-      }
-      var blob = new Blob([data], { type: 'application/json' });
-      var url  = URL.createObjectURL(blob);
-      var a    = document.createElement('a');
-      a.href     = url;
-      a.download = 'ahovndict-flashcards.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    },
-
-    _importFromDevice: function () {
-      var self = this;
-      var cards = store.getAll();
-      if (!cards.length) {
-        self.showToast('No local cards found.', true);
-        return;
-      }
-      var pending = cards.length;
-      var done    = 0;
-      var failed  = 0;
-      cards.forEach(function (c) {
-        api.add({
-          front:   c.front,
-          reading: c.reading,
-          meaning: c.meaning,
-          example: c.example
-        }).then(function () {
-          done++;
-          if (done + failed === pending) {
-            store._cards = [];
-            store.save();
-            self.refresh().then(function () {
-              self.showToast('Imported ' + done + ' card(s) from device!');
-            });
-          }
-        }).catch(function () {
-          failed++;
-          if (done + failed === pending) {
-            self.showToast('Imported ' + done + ', failed ' + failed + '.', !!failed);
-          }
-        });
       });
     },
 
